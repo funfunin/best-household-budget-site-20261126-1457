@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearth &amp; Ledger — Household Budget Planner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">⌂</span>
+    <div>
+      <h1>Hearth &amp; Ledger</h1>
+      <p class="tagline">A calm home for your household money</p>
+    </div>
+  </div>
+  <nav class="mainnav" aria-label="Sections">
+    <a href="#/dashboard" data-nav="dashboard" class="active">Dashboard</a>
+    <a href="#/expenses" data-nav="expenses">Expenses</a>
+    <a href="#/budget" data-nav="budget">Budget</a>
+    <a href="#/goals" data-nav="goals">Savings goals</a>
+    <a href="#/rule" data-nav="rule">50/30/20 rule</a>
+  </nav>
+</header>
+
+<main id="app">
+  <!-- ============ DASHBOARD ============ -->
+  <section id="view-dashboard" class="view">
+    <div class="pagehead">
+      <h2>November 2026 at a glance</h2>
+      <p class="muted">Example household: the Kim family of four. Every figure below is computed live from the expense list — add or delete an expense and watch it move.</p>
+    </div>
+    <div class="cards">
+      <article class="stat card">
+        <span class="stat-label">Monthly income</span>
+        <strong class="stat-value" id="stat-income">$0</strong>
+        <span class="stat-sub" id="stat-income-sub"></span>
+      </article>
+      <article class="stat card">
+        <span class="stat-label">Spent so far</span>
+        <strong class="stat-value" id="stat-spent">$0</strong>
+        <span class="stat-sub" id="stat-spent-sub"></span>
+      </article>
+      <article class="stat card">
+        <span class="stat-label">Left to spend</span>
+        <strong class="stat-value" id="stat-left">$0</strong>
+        <span class="stat-sub" id="stat-left-sub"></span>
+      </article>
+      <article class="stat card">
+        <span class="stat-label">Savings rate</span>
+        <strong class="stat-value" id="stat-rate">0%</strong>
+        <span class="stat-sub" id="stat-rate-sub"></span>
+      </article>
+    </div>
+
+    <div class="grid-2">
+      <article class="card">
+        <h3>Where the money goes</h3>
+        <div class="chart-wrap">
+          <canvas id="donut" width="300" height="300" role="img" aria-label="Donut chart of spending by category"></canvas>
+          <ul class="legend" id="donut-legend"></ul>
+        </div>
+      </article>
+      <article class="card">
+        <h3>Spent vs saved — last 6 months</h3>
+        <canvas id="bars" width="520" height="300" role="img" aria-label="Bar chart of monthly spending and saving"></canvas>
+        <p class="muted small">November is live: it updates as you record expenses.</p>
+      </article>
+    </div>
+
+    <div class="grid-2">
+      <article class="card">
+        <h3>Budget alerts</h3>
+        <ul class="alerts" id="alerts"></ul>
+      </article>
+      <article class="card">
+        <h3>Recent expenses</h3>
+        <ul class="recent" id="recent-list"></ul>
+        <p><a class="btn small" href="#/expenses">See all expenses →</a></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ EXPENSES ============ -->
+  <section id="view-expenses" class="view hidden">
+    <div class="pagehead">
+      <h2>Expense tracker</h2>
+      <p class="muted">Add, edit or delete any expense. Changes are saved in this browser and every total on the site updates at once.</p>
+    </div>
+    <article class="card">
+      <h3>Add an expense</h3>
+      <form id="expense-form" class="form-grid">
+        <label>Date <input type="date" id="f-date" required></label>
+        <label>Description <input type="text" id="f-label" placeholder="e.g. Weekly groceries" required></label>
+        <label>Category
+          <select id="f-category"></select>
+        </label>
+        <label>Amount ($) <input type="number" id="f-amount" min="0.01" step="0.01" placeholder="0.00" required></label>
+        <button type="submit" class="btn primary" id="f-submit">Add expense</button>
+        <button type="button" class="btn hidden" id="f-cancel">Cancel edit</button>
+      </form>
+      <p class="muted small" id="form-hint">Tip: try adding “Cinema tickets — $24.50, Entertainment” and watch the dashboard donut change.</p>
+    </article>
+    <article class="card">
+      <h3>All expenses <span class="pill" id="expense-count"></span></h3>
+      <div class="toolbar">
+        <input type="search" id="expense-search" placeholder="Search expenses…" aria-label="Search expenses">
+        <select id="expense-filter" aria-label="Filter by category">
+          <option value="">All categories</option>
+        </select>
+        <select id="expense-sort" aria-label="Sort expenses">
+          <option value="date-desc">Newest first</option>
+          <option value="date-asc">Oldest first</option>
+          <option value="amount-desc">Highest amount</option>
+          <option value="amount-asc">Lowest amount</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="expenses">
+          <thead>
+            <tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th><th></th></tr>
+          </thead>
+          <tbody id="expense-rows"></tbody>
+        </table>
+      </div>
+      <p class="muted small" id="expense-empty" hidden>No expenses match. Clear the search or filter to see them all.</p>
+    </article>
+  </section>
+
+  <!-- ============ BUDGET ============ -->
+  <section id="view-budget" class="view hidden">
+    <div class="pagehead">
+      <h2>Monthly budget planner</h2>
+      <p class="muted">Set a monthly limit for each category. Bars fill as you spend; anything over its limit is flagged straight away.</p>
+    </div>
+    <div class="grid-2">
+      <article class="card">
+        <h3>Category limits</h3>
+        <div id="budget-list"></div>
+        <p class="totals-line" id="budget-totals"></p>
+      </article>
+      <article class="card">
+        <h3>Set a limit</h3>
+        <form id="limit-form" class="form-grid">
+          <label>Category <select id="l-category"></select></label>
+          <label>Monthly limit ($) <input type="number" id="l-amount" min="0" step="1" required></label>
+          <button type="submit" class="btn primary">Save limit</button>
+        </form>
+        <h3 class="mt">Income</h3>
+        <form id="income-form" class="form-grid">
+          <label>Monthly household income ($) <input type="number" id="i-amount" min="0" step="1" required></label>
+          <button type="submit" class="btn primary">Save income</button>
+        </form>
+        <p class="muted small">Limits and income are saved in this browser. The 50/30/20 calculator uses this same income figure.</p>
+        <button type="button" class="btn" id="reset-data">Reset example data</button>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ GOALS ============ -->
+  <section id="view-goals" class="view hidden">
+    <div class="pagehead">
+      <h2>Savings goals</h2>
+      <p class="muted">Pick a target and a monthly amount — the planner tells you exactly how many months it takes, and when you get there.</p>
+    </div>
+    <div class="cards" id="goal-cards"></div>
+    <article class="card">
+      <h3>Plan a new goal</h3>
+      <form id="goal-form" class="form-grid">
+        <label>Goal name <input type="text" id="g-name" placeholder="e.g. New sofa" required></label>
+        <label>Target amount ($) <input type="number" id="g-target" min="1" step="1" required></label>
+        <label>Already saved ($) <input type="number" id="g-saved" min="0" step="1" value="0"></label>
+        <label>Monthly saving ($) <input type="number" id="g-monthly" min="1" step="1" required></label>
+        <button type="submit" class="btn primary">Add goal</button>
+      </form>
+      <p class="muted small" id="goal-result" aria-live="polite"></p>
+    </article>
+  </section>
+
+  <!-- ============ 50/30/20 ============ -->
+  <section id="view-rule" class="view hidden">
+    <div class="pagehead">
+      <h2>The 50/30/20 rule</h2>
+      <p class="muted">A simple split for take-home pay: 50% needs, 30% wants, 20% savings and debt payoff. Type your income and the split is worked out live — then compare it with what this household actually spends.</p>
+    </div>
+    <div class="grid-2">
+      <article class="card">
+        <h3>Your split</h3>
+        <form id="rule-form" class="form-grid">
+          <label>Monthly take-home pay ($) <input type="number" id="r-income" min="0" step="1" required></label>
+        </form>
+        <div class="split-bars" id="split-bars"></div>
+        <div class="split-numbers" id="split-numbers"></div>
+      </article>
+      <article class="card">
+        <h3>How the example household compares</h3>
+        <p class="muted">Same income, real spending from the expense list:</p>
+        <div id="rule-compare"></div>
+        <h3 class="mt">What counts where?</h3>
+        <ul class="explain">
+          <li><strong>Needs (50%)</strong> — rent, groceries, transport, utilities, health. Things you must pay to live and work.</li>
+          <li><strong>Wants (30%)</strong> — cinema, streaming, eating out, hobbies. The fun that makes life good, kept in proportion.</li>
+          <li><strong>Savings (20%)</strong> — emergency fund, goals, extra debt payments. Pay yourself first, before the wants.</li>
+        </ul>
+        <p class="muted small">Rule of thumb, not a law: in an expensive city the needs slice often runs over 50% — the point is to see the shape, then adjust.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><strong>Hearth &amp; Ledger</strong> — a household budget planner that runs entirely in your browser. No account, no uploads, nothing leaves this device.</p>
+  <p class="muted small">Figures shown are example data for the Kim household (November 2026) so every tool has real numbers to work with. Edit or reset them any time from the Budget page.</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
